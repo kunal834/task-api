@@ -10,20 +10,20 @@ router.get('/stats', (req, res) => {
 
 router.get('/', (req, res) => {
   const { status, page, limit } = req.query;
+  
+  // Get base data (filtered or all)
+  let tasks = status ? taskService.getByStatus(status) : taskService.getAll();
 
-  if (status) {
-    const tasks = taskService.getByStatus(status);
-    return res.json(tasks);
-  }
-
+  // Apply pagination if requested
   if (page !== undefined || limit !== undefined) {
-    const pageNum = parseInt(page) || 1;
+    const pageNum = parseInt(page) || 1; 
     const limitNum = parseInt(limit) || 10;
-    const tasks = taskService.getPaginated(pageNum, limitNum);
-    return res.json(tasks);
+    
+    // Slice the array or call a specific pagination helper
+    const start = (pageNum - 1) * limitNum;
+    tasks = tasks.slice(start, start + limitNum);
   }
 
-  const tasks = taskService.getAll();
   res.json(tasks);
 });
 
@@ -69,4 +69,21 @@ router.patch('/:id/complete', (req, res) => {
   res.json(task);
 });
 
+// Additional route to assign a task to a user
+router.patch('/:id/assign', (req, res) => {
+  const { assignee } = req.body;
+
+  // Validation
+  if (!assignee || typeof assignee !== 'string' || assignee.trim() === '') {
+    return res.status(400).json({ error: 'Assignee is required' });
+  }
+
+  const task = taskService.assignTask(req.params.id, assignee);
+
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+
+  res.json(task);
+});
 module.exports = router;
