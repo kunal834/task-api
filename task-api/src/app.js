@@ -11,6 +11,9 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
+app.get('/', (req, res) => {
+  res.send('Task API is running 🚀');
+});
 const PORT = process.env.PORT || 3000;
 
 if (require.main === module) {
